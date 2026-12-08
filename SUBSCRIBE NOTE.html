@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>구독노트 · 월정액 구독 통합 관리</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#EEEAF8; --card:#FFFFFF; --ink:#1E1B2E; --sub:#6B6780; --line:#E4E0F0;
+    --primary:#7A63C2; --primary-d:#5B46A3; --primary-l:#F1EDFB;
+    --red:#E0445A; --orange:#F08A24; --green:#2FA36B; --blue:#3B7BE0;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  .app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:86px}
+  header{position:sticky;top:0;z-index:20;background:var(--primary);color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between}
+  header h1{font-size:18px;font-weight:800;letter-spacing:-.3px}
+  header .sub{font-size:12px;opacity:.85;margin-top:2px}
+  header button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;cursor:pointer}
+  main{padding:16px}
+  section.page{display:none}
+  section.page.active{display:block}
+  .card{background:var(--card);border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(60,40,120,.06)}
+  .card h2{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+  .card h2 small{font-size:12px;color:var(--sub);font-weight:500}
+  .hero{background:linear-gradient(135deg,#8B74D6,#6A52B8);color:#fff}
+  .hero .label{font-size:13px;opacity:.85}
+  .hero .big{font-size:32px;font-weight:800;margin:4px 0 14px;letter-spacing:-.5px}
+  .hero .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .hero .stat{background:rgba(255,255,255,.14);border-radius:12px;padding:10px}
+  .hero .stat b{display:block;font-size:15px;margin-top:2px}
+  .hero .stat span{font-size:11px;opacity:.85}
+  .progress{height:8px;background:rgba(255,255,255,.25);border-radius:8px;overflow:hidden;margin-bottom:14px}
+  .progress i{display:block;height:100%;background:#fff;border-radius:8px;transition:width .4s}
+  .chart-wrap{position:relative;height:220px}
+  .item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;cursor:pointer;background:#fff;transition:background .15s}
+  .item:hover{background:var(--primary-l)}
+  .item .dot{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex-shrink:0;font-size:15px}
+  .item .info{flex:1;min-width:0}
+  .item .name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .meta{font-size:12px;color:var(--sub);margin-top:2px}
+  .item .right{text-align:right;flex-shrink:0}
+  .item .dday{font-weight:800;font-size:13px}
+  .item .amt{font-size:12px;color:var(--sub);margin-top:2px}
+  .item.canceled{opacity:.5}
+  .tag{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:20px;background:var(--primary-l);color:var(--primary-d);font-weight:600;margin-left:4px;vertical-align:1px}
+  .tag.warn{background:#FFF1E4;color:#C0640E}
+  .tag.red{background:#FDE8EB;color:var(--red)}
+  .tag.green{background:#E5F6EE;color:var(--green)}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:none}
+  .chip{flex-shrink:0;border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--sub)}
+  .chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+  .alert{display:flex;gap:10px;padding:12px;border-radius:12px;margin-bottom:8px;font-size:13.5px;line-height:1.45}
+  .alert .ic{font-size:18px;line-height:1.2}
+  .alert.pay{background:#EEF4FF}
+  .alert.trial{background:#FFF1E4}
+  .alert.unused{background:#FDE8EB}
+  .alert.settle{background:#E5F6EE}
+  .alert small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+  .tip{padding:12px 14px;border-left:3px solid var(--primary);background:var(--primary-l);border-radius:0 10px 10px 0;margin-bottom:8px;font-size:13.5px;line-height:1.5}
+  .tip b{color:var(--primary-d)}
+  .empty{text-align:center;color:var(--sub);font-size:13px;padding:22px 0}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;margin-top:8px}
+  .btn.primary{background:var(--primary);color:#fff}
+  .btn.danger{background:var(--red);color:#fff}
+  .btn.gray{background:#ECEAF2;color:var(--ink)}
+  .btn.ghost{background:transparent;color:var(--sub);font-weight:500;font-size:13px}
+  .fab{position:fixed;bottom:92px;left:50%;transform:translateX(calc(240px - 76px));width:56px;height:56px;border-radius:18px;border:0;background:var(--primary);color:#fff;font-size:28px;box-shadow:0 6px 18px rgba(90,60,180,.35);cursor:pointer;z-index:30}
+  @media (max-width:480px){.fab{left:auto;right:18px;transform:none}}
+  nav.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+  nav.tabbar button{border:0;background:none;padding:10px 0 12px;font:inherit;font-size:11.5px;color:var(--sub);cursor:pointer;position:relative}
+  nav.tabbar button .i{display:block;font-size:20px;margin-bottom:2px}
+  nav.tabbar button.on{color:var(--primary);font-weight:700}
+  nav.tabbar .badge{position:absolute;top:6px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:10px;border-radius:10px;padding:1px 6px;font-weight:700}
+  /* modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(20,10,50,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:22px 20px 28px;animation:up .22s ease-out}
+  @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+  .modal h3{font-size:18px;margin-bottom:16px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12.5px;color:var(--sub);margin-bottom:5px;font-weight:600}
+  .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:14.5px;background:#FBFAFE;color:var(--ink)}
+  .field input:focus,.field select:focus{outline:2px solid var(--primary-l);border-color:var(--primary)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hint{font-size:12px;color:var(--primary-d);margin-top:5px;min-height:16px}
+  fieldset{border:1px dashed #D6CFEE;border-radius:12px;padding:12px;margin-bottom:12px}
+  legend{font-size:12.5px;font-weight:700;color:var(--primary-d);padding:0 6px}
+  .detail-head{text-align:center;margin-bottom:16px}
+  .detail-head .dot{width:56px;height:56px;border-radius:16px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px}
+  .detail-head h3{margin-bottom:4px}
+  .kv{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .kv span:first-child{color:var(--sub)}
+  .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#1E1B2E;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .25s;z-index:60;pointer-events:none}
+  .toast.show{opacity:1}
+  .settle-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .settle-row:last-child{border-bottom:0}
+  .settle-row b{color:var(--green)}
+  .mini-btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
+  .mini-btn.done{background:#E5F6EE;border-color:#BFE6D2;color:var(--green)}
+  .calc-out{background:var(--primary-l);border-radius:12px;padding:14px;margin-top:6px;font-size:14px;line-height:1.7}
+  .calc-out b{font-size:20px;color:var(--primary-d)}
+  .sort-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;color:var(--sub)}
+  .ai-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:rgba(255,255,255,.2);margin-left:4px;font-weight:600}
+  .ai-badge.on{background:#C9F2DC;color:#1B7A4B}
+  .ai-badge.off{background:rgba(255,255,255,.22);color:#fff}
+  .ai-cta p{font-size:13.5px;color:var(--sub);line-height:1.5;margin-bottom:4px}
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:6px}
+  .spinner.dark{border-color:#D6CFEE;border-top-color:var(--primary)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  textarea#pasteText{width:100%;min-height:130px;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:14px;background:#FBFAFE;resize:vertical;line-height:1.5}
+  .mask-box{background:#F6F4FB;border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--sub);white-space:pre-wrap;margin-top:8px;max-height:120px;overflow:auto;line-height:1.5}
+  .mask-box b{color:var(--primary-d);display:block;margin-bottom:4px;font-size:12px}
+  .res{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+  .res.off{opacity:.55}
+  .res-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .res-top input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary)}
+  .res-top .nm{flex:1;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;font-size:14px;font-weight:700}
+  .res-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .res-grid input,.res-grid select{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 6px;font:inherit;font-size:12.5px;background:#FBFAFE}
+  .res-note{font-size:11.5px;color:var(--sub);margin-top:6px}
+  .src{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px}
+  .src.ai{background:#EDE7FF;color:var(--primary-d)}
+  .src.rule{background:#ECEAF2;color:var(--sub)}
+  .report{border:1px solid #DCD3F5;border-radius:14px;padding:16px;margin:10px 0 4px;background:linear-gradient(180deg,#FBF9FF,#fff)}
+  .rep-head{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+  .score{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;font-size:18px;color:var(--primary-d)}
+  .score span{background:#fff;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .persona{font-size:12px;color:var(--primary-d);font-weight:700}
+  .headline{font-size:14.5px;font-weight:700;line-height:1.45;margin-top:2px}
+  .act{padding:10px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5}
+  .act .t{font-weight:700;display:flex;justify-content:space-between;gap:8px}
+  .act .t em{font-style:normal;color:var(--green);white-space:nowrap;font-size:12.5px}
+  .act .d{color:var(--sub);font-size:13px;margin-top:2px}
+  .keep{font-size:12.5px;color:var(--sub);margin-top:8px}
+  .rep-foot{font-size:11px;color:var(--sub);margin-top:10px;text-align:right}
+  .sheet-btn{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;font:inherit;cursor:pointer}
+  .sheet-btn:hover{background:var(--primary-l)}
+  .sheet-btn .e{font-size:24px}
+  .sheet-btn b{display:block;font-size:15px}
+  .sheet-btn small{color:var(--sub);font-size:12.5px}
+  .btn:disabled{opacity:.6;cursor:default}
+  .reason{background:#FFF6E5;color:#9A5B00;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px;line-height:1.5}
+  table.cmp{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px}
+  table.cmp th{font-size:12px;color:var(--sub);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line)}
+  table.cmp td{padding:8px 4px;border-bottom:1px solid var(--line)}
+  table.cmp td:not(:first-child),table.cmp th:not(:first-child){text-align:center;width:64px}
+  table.cmp td:last-child{color:var(--primary-d);font-weight:700}
+  .switch-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--primary-l);border-radius:12px;padding:12px 14px;margin-bottom:12px;cursor:pointer}
+  .switch-row small,.opt small{display:block;color:var(--sub);font-size:12px;margin-top:2px;line-height:1.45}
+  .switch-row input{width:22px;height:22px;accent-color:var(--primary);flex-shrink:0}
+  .opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer;font-size:14px}
+  .opt:has(input:checked){border-color:var(--primary);background:#FBF9FF}
+  .opt input{margin-top:3px;accent-color:var(--primary)}
+  #keyBox{border:1px dashed #D6CFEE;border-radius:12px;padding:12px;margin-bottom:8px}
+  .note{font-size:11.5px;color:var(--sub);line-height:1.5;margin-top:8px}
+  .step{display:flex;gap:10px;margin-bottom:14px}
+  .step .num{width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .step>div{flex:1;min-width:0;font-size:14px}
+  .step textarea{width:100%;min-height:90px;margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:12.5px;background:#FBFAFE;resize:vertical}
+  .ai-links{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .ai-links a{border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:13px;color:var(--ink);text-decoration:none;background:#fff}
+  .sort-row select{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:12.5px;background:#fff}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>구독노트</h1>
+      <div class="sub"><span id="todayLabel"></span><span class="ai-badge off" id="aiBadge" role="button" style="cursor:pointer">일반 모드</span></div>
+    </div>
+    <button id="notifyBtn" title="브라우저 알림 켜기">🔔 알림 켜기</button>
+  </header>
+
+  <main>
+    <!-- ===== 대시보드 ===== -->
+    <section class="page active" id="page-home">
+      <div class="card hero">
+        <div class="label" id="heroLabel">이번 달 총 구독 지출</div>
+        <div class="big" id="heroTotal">₩0</div>
+        <div class="progress"><i id="heroBar" style="width:0%"></i></div>
+        <div class="row">
+          <div class="stat"><span>결제 완료</span><b id="heroPaid">₩0</b></div>
+          <div class="stat"><span>결제 예정</span><b id="heroPending">₩0</b></div>
+          <div class="stat"><span>실부담(N빵 반영)</span><b id="heroMine">₩0</b></div>
+        </div>
+      </div>
+
+      <div class="card ai-cta">
+        <h2>📩 결제 문자로 자동 등록 <small id="aiModeTxt"></small></h2>
+        <p id="ctaDesc"></p>
+        <button class="btn primary" data-open-paste id="ctaBtn">결제 문자 붙여넣기</button>
+      </div>
+
+      <div class="card">
+        <h2>곧 결제돼요 <small>7일 이내</small></h2>
+        <div id="upcomingList"></div>
+      </div>
+
+      <div class="card">
+        <h2>💡 절약 코치 <small>기본 분석</small></h2>
+        <div id="coachList"></div>
+        <div id="aiReport"></div>
+        <button class="btn primary" id="reportBtn">🤖 AI 심층 분석 받기</button>
+      </div>
+
+      <div class="card">
+        <h2>카테고리별 지출 <small>월 환산 · 실부담 기준</small></h2>
+        <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h2>앞으로 6개월 예상 지출</h2>
+        <div class="chart-wrap"><canvas id="monthChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h2>요약</h2>
+        <div class="kv"><span>이용 중인 구독</span><b id="sumCount">0개</b></div>
+        <div class="kv"><span>연간 환산 지출</span><b id="sumYear">₩0</b></div>
+        <div class="kv"><span>해지로 아낀 금액 (연 환산)</span><b id="sumSaved" style="color:var(--green)">₩0</b></div>
+      </div>
+    </section>
+
+    <!-- ===== 구독 목록 ===== -->
+    <section class="page" id="page-list">
+      <div class="chips" id="catChips"></div>
+      <div class="sort-row">
+        <span id="listCount"></span>
+        <select id="sortSel">
+          <option value="dday">결제일 빠른 순</option>
+          <option value="amount">금액 높은 순</option>
+          <option value="name">이름 순</option>
+        </select>
+      </div>
+      <div id="subList"></div>
+    </section>
+
+    <!-- ===== 알림 ===== -->
+    <section class="page" id="page-alerts">
+      <div class="card">
+        <h2>알림함 <small id="alertCount"></small></h2>
+        <div id="alertList"></div>
+      </div>
+      <div class="card">
+        <h2>알림 설정</h2>
+        <div class="field">
+          <label>결제 며칠 전부터 알려드릴까요?</label>
+          <select id="setLead">
+            <option value="1">1일 전</option><option value="2">2일 전</option><option value="3">3일 전</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>며칠 동안 안 쓰면 '미사용'으로 볼까요?</label>
+          <select id="setUnused">
+            <option value="14">14일</option><option value="30">30일</option><option value="60">60일</option>
+          </select>
+        </div>
+        <p style="font-size:12px;color:var(--sub);line-height:1.5">※ 웹앱 특성상 브라우저 알림은 이 페이지를 열었을 때 발송돼요. 서버 없이 기기(브라우저)에만 데이터가 저장됩니다.</p>
+      </div>
+    </section>
+
+    <!-- ===== 정산 (N빵 / 계정공유) ===== -->
+    <section class="page" id="page-share">
+      <div class="card">
+        <h2>이번 달 받을 정산금 <small>내가 결제하는 공유 구독</small></h2>
+        <div id="settleList"></div>
+      </div>
+      <div class="card">
+        <h2>계정공유 플랫폼 지출 <small>피클플러스·링키드 등</small></h2>
+        <div id="platformList"></div>
+      </div>
+      <div class="card">
+        <h2>N빵 계산기</h2>
+        <div class="grid2">
+          <div class="field"><label>월 요금 (원)</label><input type="number" id="calcAmt" value="17000" min="0"></div>
+          <div class="field"><label>인원 (나 포함)</label><input type="number" id="calcPpl" value="4" min="1" max="10"></div>
+        </div>
+        <div class="calc-out" id="calcOut"></div>
+      </div>
+    </section>
+  </main>
+
+  <button class="fab" id="fab" aria-label="구독 추가">＋</button>
+
+  <nav class="tabbar">
+    <button data-page="home" class="on"><span class="i">📊</span>대시보드</button>
+    <button data-page="list"><span class="i">📋</span>구독목록</button>
+    <button data-page="alerts"><span class="i">🔔</span>알림<span class="badge" id="navBadge" style="display:none"></span></button>
+    <button data-page="share"><span class="i">👥</span>정산</button>
+  </nav>
+</div>
+
+<!-- 추가/수정 모달 -->
+<div class="modal-bg" id="formModal">
+  <div class="modal">
+    <h3 id="formTitle">구독 추가</h3>
+    <form id="subForm" autocomplete="off">
+      <input type="hidden" id="fId">
+      <div class="field">
+        <label>서비스 이름</label>
+        <input id="fName" list="presetList" placeholder="예: 넷플릭스, ChatGPT, 피클플러스" required>
+        <datalist id="presetList"></datalist>
+        <div class="hint" id="fHint"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>카테고리</label><select id="fCat"></select></div>
+        <div class="field"><label>결제 주기</label>
+          <select id="fCycle"><option value="monthly">매월</option><option value="yearly">매년</option></select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>결제 금액 (원)</label><input type="number" id="fAmt" min="0" step="10" required></div>
+        <div class="field"><label>결제일 (가장 최근 또는 다음)</label><input type="date" id="fStart" required></div>
+      </div>
+      <div class="field"><label>결제 수단</label><input id="fPay" placeholder="예: 국민카드, 카카오페이"></div>
+
+      <fieldset>
+        <legend>👥 함께 쓰는 구독</legend>
+        <div class="grid2">
+          <div class="field"><label>내 역할</label>
+            <select id="fRole">
+              <option value="solo">혼자 사용</option>
+              <option value="host">내가 결제 (파티장/N빵)</option>
+              <option value="member">파티원 (내 몫만 결제)</option>
+            </select>
+          </div>
+          <div class="field"><label>인원 (나 포함)</label><input type="number" id="fPpl" min="1" max="10" value="1"></div>
+        </div>
+        <div class="hint" id="fShareHint"></div>
+      </fieldset>
+
+      <div class="grid2">
+        <div class="field"><label>무료 체험 종료일 (선택)</label><input type="date" id="fTrial"></div>
+        <div class="field"><label>마지막 사용일 (선택)</label><input type="date" id="fUsed"></div>
+      </div>
+      <div class="field"><label>해지/관리 페이지 링크</label><input id="fUrl" type="url" placeholder="https://"></div>
+      <div class="field"><label>상태</label>
+        <select id="fStatus"><option value="active">이용 중</option><option value="canceled">해지함</option></select>
+      </div>
+      <button type="submit" class="btn primary">저장하기</button>
+      <button type="button" class="btn ghost" data-close>취소</button>
+    </form>
+  </div>
+</div>
+
+<!-- 추가 방법 선택 -->
+<div class="modal-bg" id="addSheet">
+  <div class="modal">
+    <h3>구독 추가하기</h3>
+    <button class="sheet-btn" data-open-paste><span class="e">📩</span><span><b>결제 문자로 자동 등록 <span class="tag" style="vertical-align:2px">⭐ 프리미엄</span></b><small>문자를 붙여넣으면 AI가 알아서 채워요</small></span></button>
+    <button class="sheet-btn" data-manual><span class="e">✍️</span><span><b>직접 입력하기</b><small>서비스 이름, 금액, 결제일을 입력해요</small></span></button>
+    <button class="btn ghost" data-close>닫기</button>
+  </div>
+</div>
+
+<!-- 결제 문자 붙여넣기 -->
+<div class="modal-bg" id="pasteModal">
+  <div class="modal">
+    <h3>📩 결제 문자로 자동 등록</h3>
+    <textarea id="pasteText" placeholder="카드 승인 문자, 결제 완료 메일 내용을 붙여넣으세요. 여러 개를 한 번에 붙여넣어도 돼요.&#10;&#10;예) [국민카드] 12/09 14:32 NETFLIX.COM 17,000원 일시불 승인"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+      <button type="button" class="mini-btn" id="sampleBtn">예시 문자 넣기</button>
+      <span style="font-size:11.5px;color:var(--sub)">🔒 카드번호·전화번호·이름은 가린 뒤 AI로 전달</span>
+    </div>
+    <div class="mask-box" id="maskWrap" style="display:none"><b>AI에게 보내는 내용 (개인정보 가림 처리)</b><span id="maskPreview"></span></div>
+    <button class="btn primary" id="analyzeBtn">분석하기</button>
+    <div id="pasteResult" style="margin-top:14px"></div>
+    <button class="btn ghost" data-close>닫기</button>
+  </div>
+</div>
+
+<!-- 프리미엄 설정 -->
+<div class="modal-bg" id="premiumModal">
+  <div class="modal">
+    <h3>⭐ 프리미엄 모드</h3>
+    <div class="reason" id="premiumReason"></div>
+    <table class="cmp">
+      <tr><th></th><th>일반</th><th>프리미엄</th></tr>
+      <tr><td>직접 입력 · 사전 자동 분류</td><td>✓</td><td>✓</td></tr>
+      <tr><td>대시보드 · 알림 · N빵 정산</td><td>✓</td><td>✓</td></tr>
+      <tr><td>절약 코치 (기본 분석)</td><td>✓</td><td>✓</td></tr>
+      <tr><td>📩 결제 문자 자동 등록</td><td>—</td><td>✓</td></tr>
+      <tr><td>🤖 AI 절약 리포트</td><td>—</td><td>✓</td></tr>
+    </table>
+    <label class="switch-row"><span><b>프리미엄 사용하기</b><small>내가 가진 AI로 기능을 이용해요 · 앱 이용료 없음</small></span><input type="checkbox" id="pPremium"></label>
+    <div id="pOptions">
+      <div style="font-size:12.5px;font-weight:700;color:var(--sub);margin:4px 0 8px">어떤 AI를 사용할까요?</div>
+      <label class="opt"><input type="radio" name="pm" value="prompt"><span><b>내 AI 앱으로 (프롬프트 복사)</b><small>ChatGPT · Gemini · Claude 무료 계정도 OK · API 키 필요 없음<br>앱이 만든 질문을 복사해 AI에게 붙여넣고, 답변을 다시 붙여넣어요.</small></span></label>
+      <label class="opt"><input type="radio" name="pm" value="key"><span><b>내 Gemini API 키 연결</b><small>버튼 한 번으로 자동 처리 · 사용량은 내 Google 계정에서 차감</small></span></label>
+      <div id="keyBox">
+        <div class="field"><label>Gemini API 키 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--primary);font-weight:500">발급받기 ↗</a></label>
+          <input type="password" id="pKey" placeholder="AIza…" autocomplete="off"></div>
+        <div class="field"><label>모델</label>
+          <select id="pModel">
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (빠르고 저렴)</option>
+            <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash (가장 똑똑함)</option>
+          </select></div>
+        <div style="display:flex;gap:6px"><button type="button" class="mini-btn" id="testKeyBtn">연결 테스트</button><button type="button" class="mini-btn" id="deleteKeyBtn">키 삭제</button></div>
+        <p class="note">🔒 키는 이 브라우저에만 저장되고, Google Gemini 서버 외에는 어디에도 전송되지 않아요. 공용 PC에서는 사용 후 키를 삭제하세요.</p>
+      </div>
+    </div>
+    <button class="btn primary" id="savePlanBtn">저장</button>
+    <button class="btn ghost" data-close>닫기</button>
+  </div>
+</div>
+
+<!-- 프롬프트 복사 방식 -->
+<div class="modal-bg" id="promptModal">
+  <div class="modal">
+    <h3 id="promptTitle">🤖 내 AI로 분석하기</h3>
+    <div class="step"><span class="num">1</span><div><b>아래 질문을 복사하세요</b>
+      <textarea id="promptText" readonly></textarea>
+      <button class="btn primary" id="copyPromptBtn" style="margin-top:6px">📋 질문 복사하기</button></div></div>
+    <div class="step"><span class="num">2</span><div><b>내 AI 앱에 붙여넣고 보내세요</b>
+      <div class="ai-links">
+        <a href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT ↗</a>
+        <a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini ↗</a>
+        <a href="https://claude.ai" target="_blank" rel="noopener">Claude ↗</a>
+      </div></div></div>
+    <div class="step"><span class="num">3</span><div><b>AI의 답변을 통째로 복사해 붙여넣으세요</b>
+      <textarea id="answerText" placeholder='{"items": [ ... ]} 같은 답변을 붙여넣으세요'></textarea>
+      <button class="btn primary" id="applyAnswerBtn" style="margin-top:6px">결과 불러오기</button></div></div>
+    <button class="btn ghost" data-close>취소</button>
+  </div>
+</div>
+
+<!-- 상세 모달 -->
+<div class="modal-bg" id="detailModal">
+  <div class="modal" id="detailBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   구독노트 — 월정액 구독 서비스 통합 관리 웹앱 (MVP 초안)
+   - 수동 입력 기반 (기획서 Phase 1)
+   - 데이터는 브라우저 localStorage에 저장
+   ========================================================= */
+
+const CATS = {
+  ott:    {label:'OTT/미디어',   color:'#E0445A'},
+  music:  {label:'음악',         color:'#F08A24'},
+  ai:     {label:'AI/소프트웨어', color:'#7A63C2'},
+  shop:   {label:'쇼핑/멤버십',  color:'#2FA36B'},
+  share:  {label:'계정공유',     color:'#3B7BE0'},
+  cloud:  {label:'클라우드',     color:'#22A6B3'},
+  etc:    {label:'기타(미분류)', color:'#9A96A8'},
+};
+
+// 서비스 사전: 이름 입력 시 카테고리·관리 링크 자동 채움
+const PRESETS = [
+  {name:'넷플릭스', keys:['넷플릭스','netflix','넷플'], cat:'ott', url:'https://www.netflix.com/cancelplan'},
+  {name:'유튜브 프리미엄', keys:['유튜브','youtube','유튭'], cat:'ott', url:'https://www.youtube.com/paid_memberships'},
+  {name:'디즈니+', keys:['디즈니','disney'], cat:'ott', url:'https://www.disneyplus.com/account'},
+  {name:'티빙', keys:['티빙','tving'], cat:'ott', url:'https://www.tving.com'},
+  {name:'웨이브', keys:['웨이브','wavve'], cat:'ott', url:'https://www.wavve.com'},
+  {name:'왓챠', keys:['왓챠','watcha'], cat:'ott', url:'https://watcha.com'},
+  {name:'쿠팡플레이', keys:['쿠팡플레이'], cat:'ott', url:'https://www.coupangplay.com'},
+  {name:'스포티파이', keys:['스포티파이','spotify'], cat:'music', url:'https://www.spotify.com/account/subscription/'},
+  {name:'멜론', keys:['멜론','melon'], cat:'music', url:'https://www.melon.com'},
+  {name:'지니뮤직', keys:['지니','genie'], cat:'music', url:'https://www.genie.co.kr'},
+  {name:'애플 뮤직', keys:['애플뮤직','애플 뮤직','apple music'], cat:'music', url:'https://music.apple.com'},
+  {name:'ChatGPT Plus', keys:['chatgpt','챗gpt','챗지피티','gpt','openai'], cat:'ai', url:'https://chatgpt.com'},
+  {name:'Claude Pro', keys:['claude','클로드'], cat:'ai', url:'https://claude.ai/settings/billing'},
+  {name:'Gemini (Google AI)', keys:['gemini','제미나이','제미니'], cat:'ai', url:'https://one.google.com'},
+  {name:'Microsoft 365', keys:['microsoft','ms365','ms 365','마이크로소프트','오피스','office'], cat:'ai', url:'https://account.microsoft.com/services'},
+  {name:'Adobe Creative Cloud', keys:['adobe','어도비','포토샵'], cat:'ai', url:'https://account.adobe.com/plans'},
+  {name:'Notion', keys:['notion','노션'], cat:'ai', url:'https://www.notion.so'},
+  {name:'쿠팡 와우', keys:['쿠팡','와우','coupang'], cat:'shop', url:'https://www.coupang.com'},
+  {name:'네이버플러스 멤버십', keys:['네이버','naver'], cat:'shop', url:'https://nid.naver.com/membership/my'},
+  {name:'배민클럽', keys:['배민','배달의민족'], cat:'shop', url:'https://www.baemin.com'},
+  {name:'피클플러스', keys:['피클','pickle'], cat:'share', url:'https://www.pickle.plus'},
+  {name:'링키드', keys:['링키드','linkid'], cat:'share', url:'https://linkid.pw'},
+  {name:'iCloud+', keys:['icloud','아이클라우드'], cat:'cloud', url:'https://www.icloud.com'},
+  {name:'Google One', keys:['google one','구글원','구글 원'], cat:'cloud', url:'https://one.google.com'},
+  {name:'네이버 MYBOX', keys:['mybox','마이박스'], cat:'cloud', url:'https://mybox.naver.com'},
+];
+// 여럿이 나눠 쓰기 좋은(가족/공유 요금제가 흔한) 카테고리
+const SHAREABLE = ['ott','music'];
+
+const STORE_KEY = 'subnote.v1';
+const SET_KEY = 'subnote.settings.v1';
+const SETTLE_KEY = 'subnote.settled.v1';
+
+/* ---------- 저장소 (localStorage, 실패해도 앱은 동작) ---------- */
+function load(key, fallback){
+  try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; }
+}
+function save(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+
+/* ---------- 날짜 유틸 ---------- */
+const DAY = 86400000;
+function today(){ const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function parse(s){ if(!s) return null; const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+function fmtDate(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function addDays(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()+n); }
+function diffDays(a, b){ return Math.round((a - b) / DAY); } // a - b (일)
+function dim(y, m){ return new Date(y, m+1, 0).getDate(); }
+function clampDate(y, m, day){ return new Date(y, m, Math.min(day, dim(y, m))); }
+function won(n){ return '₩' + Math.round(n).toLocaleString('ko-KR'); }
+function krDate(d){ return `${d.getMonth()+1}월 ${d.getDate()}일`; }
+
+/* ---------- 구독 계산 ---------- */
+// 오늘(포함) 이후 첫 결제일
+function nextBilling(s, from = today()){
+  const st = parse(s.start);
+  if(st >= from) return st;
+  if(s.cycle === 'yearly'){
+    let c = clampDate(from.getFullYear(), st.getMonth(), st.getDate());
+    if(c < from) c = clampDate(from.getFullYear()+1, st.getMonth(), st.getDate());
+    return c;
+  }
+  let c = clampDate(from.getFullYear(), from.getMonth(), st.getDate());
+  if(c < from) c = clampDate(from.getFullYear(), from.getMonth()+1, st.getDate());
+  return c;
+}
+// 특정 연/월에 결제가 발생하는 날짜 (없으면 null)
+function billingIn(s, y, m){
+  const st = parse(s.start);
+  if(s.cycle === 'yearly' && st.getMonth() !== m) return null;
+  const d = clampDate(y, m, st.getDate());
+  if(d < st) return null;
+  // 무료 체험 중이면 체험 종료 전 결제는 0원 처리
+  if(s.trial && parse(s.trial) >= d) return null;
+  return d;
+}
+function myShare(s){
+  if(s.role === 'host' && s.ppl > 1) return s.amount / s.ppl;
+  return s.amount; // solo, 파티원은 결제액 = 내 몫
+}
+function monthlyEq(s, mine = true){
+  const a = mine ? myShare(s) : s.amount;
+  return s.cycle === 'yearly' ? a / 12 : a;
+}
+function active(){ return subs.filter(s => s.status !== 'canceled'); }
+
+/* ---------- 카테고리 자동 분류 (사전 기반) ---------- */
+function classify(name){
+  const n = (name || '').toLowerCase().replace(/\s+/g,' ').trim();
+  if(!n) return null;
+  for(const p of PRESETS){
+    if(p.keys.some(k => n.includes(k.toLowerCase()))) return p;
+  }
+  return null;
+}
+
+/* ---------- 샘플 데이터 (오늘 날짜 기준으로 생성) ---------- */
+function sampleData(){
+  const t = today();
+  const back = (n) => fmtDate(addDays(t, -n));
+  // 지난 결제일 → 다음 결제일이 오늘+N 이 되도록 한 달 전 날짜로 설정
+  const due = (n) => { const d = addDays(t, n); return fmtDate(new Date(d.getFullYear(), d.getMonth()-1, d.getDate())); };
+  const uid = () => Math.random().toString(36).slice(2,10);
+  return [
+    {id:uid(), name:'넷플릭스 프리미엄', cat:'ott', amount:17000, cycle:'monthly', start:due(1), pay:'국민카드', role:'host', ppl:4, trial:'', used:back(2), url:'https://www.netflix.com/cancelplan', status:'active'},
+    {id:uid(), name:'유튜브 프리미엄', cat:'ott', amount:14900, cycle:'monthly', start:due(15), pay:'카카오페이', role:'solo', ppl:1, trial:'', used:back(0), url:'https://www.youtube.com/paid_memberships', status:'active'},
+    {id:uid(), name:'ChatGPT Plus', cat:'ai', amount:29000, cycle:'monthly', start:due(8), pay:'신한카드', role:'solo', ppl:1, trial:'', used:back(1), url:'https://chatgpt.com', status:'active'},
+    {id:uid(), name:'피클플러스 (디즈니+)', cat:'share', amount:3900, cycle:'monthly', start:due(5), pay:'토스페이', role:'member', ppl:4, trial:'', used:back(47), url:'https://www.pickle.plus', status:'active'},
+    {id:uid(), name:'티빙', cat:'ott', amount:13500, cycle:'monthly', start:fmtDate(addDays(t, 1)), pay:'국민카드', role:'solo', ppl:1, trial:fmtDate(addDays(t, 1)), used:back(3), url:'https://www.tving.com', status:'active'},
+    {id:uid(), name:'쿠팡 와우', cat:'shop', amount:7890, cycle:'monthly', start:due(-5), pay:'쿠페이', role:'solo', ppl:1, trial:'', used:back(4), url:'https://www.coupang.com', status:'active'},
+    {id:uid(), name:'Microsoft 365', cat:'ai', amount:89000, cycle:'yearly', start:fmtDate(new Date(t.getFullYear()-1, t.getMonth()+2, 10)), pay:'신한카드', role:'solo', ppl:1, trial:'', used:back(10), url:'https://account.microsoft.com/services', status:'active'},
+    {id:uid(), name:'왓챠', cat:'ott', amount:7900, cycle:'monthly', start:due(12), pay:'국민카드', role:'solo', ppl:1, trial:'', used:'', url:'https://watcha.com', status:'canceled'},
+  ];
+}
+
+/* ---------- 상태 ---------- */
+let subs = load(STORE_KEY, null);
+if(!Array.isArray(subs)){ subs = sampleData(); save(STORE_KEY, subs); }
+let settings = Object.assign({lead:3, unused:30}, load(SET_KEY, {}));
+let settled = load(SETTLE_KEY, {}); // { 'YYYY-MM:subId': true }
+let filterCat = 'all';
+let sortBy = 'dday';
+let charts = {};
+
+/* ---------- 알림 생성 ---------- */
+function buildAlerts(){
+  const t = today(), out = [];
+  for(const s of active()){
+    const nb = nextBilling(s), dd = diffDays(nb, t);
+    if(s.trial){
+      const te = parse(s.trial), td = diffDays(te, t);
+      if(td >= 0 && td <= 1){
+        out.push({type:'trial', s, prio:0, ic:'⏰',
+          text:`<b>${esc(s.name)}</b> 무료 체험이 ${td===0?'오늘':'내일'} 끝나요.`,
+          sub:`유료 전환을 원치 않으면 지금 해지하세요. (전환 시 ${won(s.amount)})`});
+        continue;
+      }
+    }
+    if(dd >= 0 && dd <= settings.lead){
+      out.push({type:'pay', s, prio:1, ic:'💳',
+        text:`<b>${esc(s.name)}</b> 결제일이 ${dd===0?'오늘이에요':dd+'일 남았어요'}.`,
+        sub:`${krDate(nb)} · ${won(s.amount)} · ${esc(s.pay||'결제수단 미입력')}`});
+    }
+    if(s.used){
+      const ud = diffDays(t, parse(s.used));
+      if(ud >= settings.unused){
+        out.push({type:'unused', s, prio:2, ic:'👻',
+          text:`<b>${esc(s.name)}</b>를 ${ud}일 동안 사용하지 않았어요.`,
+          sub:`유령 구독일 수 있어요. 해지하면 연 ${won(monthlyEq(s)*12)} 절약`});
+      }
+    }
+  }
+  // 정산 알림
+  const ym = ymKey(t);
+  for(const s of active()){
+    if(s.role === 'host' && s.ppl > 1){
+      const d = billingIn(s, t.getFullYear(), t.getMonth());
+      if(d && d <= t && !settled[`${ym}:${s.id}`]){
+        out.push({type:'settle', s, prio:3, ic:'💸',
+          text:`<b>${esc(s.name)}</b> 이번 달 정산을 받아야 해요.`,
+          sub:`친구 ${s.ppl-1}명에게 1인당 ${won(myShare(s))}씩 · 총 ${won(s.amount - myShare(s))}`});
+      }
+    }
+  }
+  return out.sort((a,b) => a.prio - b.prio);
+}
+function ymKey(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
+
+/* ---------- 절약 코치 (규칙 기반 분석) ---------- */
+function buildCoach(){
+  const t = today(), tips = [], act = active();
+  // 1) 미사용 구독
+  const unused = act.filter(s => s.used && diffDays(t, parse(s.used)) >= settings.unused);
+  if(unused.length){
+    const save = unused.reduce((a,s) => a + monthlyEq(s)*12, 0);
+    tips.push(`<b>${unused.map(s=>esc(s.name)).join(', ')}</b>를 한동안 안 쓰셨어요. 정리하면 <b>연 ${won(save)}</b>을 아낄 수 있어요.`);
+  }
+  // 2) 같은 카테고리 중복
+  const byCat = {};
+  act.forEach(s => (byCat[s.cat] = byCat[s.cat] || []).push(s));
+  for(const c of ['ott','music','ai','cloud']){
+    const list = byCat[c] || [];
+    if(list.length >= 3 || (c==='music' && list.length >= 2) || (c==='cloud' && list.length>=2)){
+      const sum = list.reduce((a,s)=>a+monthlyEq(s),0);
+      tips.push(`${CATS[c].label} 구독이 <b>${list.length}개</b>(월 ${won(sum)})예요. 보고 싶은 작품이 있을 때만 번갈아 구독하는 '순환 구독'을 고려해 보세요.`);
+    }
+  }
+  // 3) 혼자 쓰는 공유 가능 구독 → N빵 제안
+  const solo = act.filter(s => s.role === 'solo' && SHAREABLE.includes(s.cat) && s.cycle === 'monthly' && s.amount >= 10000);
+  if(solo.length){
+    const s = solo.sort((a,b)=>b.amount-a.amount)[0];
+    tips.push(`<b>${esc(s.name)}</b>를 혼자 쓰고 있어요. 공유가 허용되는 요금제라면 4명이 나눌 때 월 <b>${won(s.amount - s.amount/4)}</b>을 아낄 수 있어요. (이용약관 확인 필요)`);
+  }
+  // 4) 무료 체험 종료 임박
+  const trials = act.filter(s => s.trial && diffDays(parse(s.trial), t) >= 0 && diffDays(parse(s.trial), t) <= 3);
+  trials.forEach(s => tips.push(`<b>${esc(s.name)}</b> 무료 체험이 ${diffDays(parse(s.trial), t)}일 뒤 끝나요. 계속 쓸지 지금 결정하세요.`));
+  // 5) 고정 지출 비중
+  const monthly = act.reduce((a,s)=>a+monthlyEq(s),0);
+  if(monthly >= 50000) tips.push(`한 달 구독 실부담이 <b>${won(monthly)}</b>이에요. 1년이면 <b>${won(monthly*12)}</b> — 꼭 필요한 것만 남겨 볼까요?`);
+  // 6) 결제수단 분산
+  const pays = new Set(act.map(s => s.pay).filter(Boolean));
+  if(pays.size >= 4) tips.push(`결제 수단이 <b>${pays.size}개</b>로 흩어져 있어요. 구독 할인 혜택이 있는 카드 하나로 모으면 관리가 쉬워져요.`);
+  return tips;
+}
+
+/* ---------- 렌더링 ---------- */
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function initial(name){ return (name||'?').trim().charAt(0).toUpperCase(); }
+function ddayLabel(n){ return n === 0 ? 'D-Day' : `D-${n}`; }
+function ddayColor(n){ return n <= 1 ? 'var(--red)' : n <= 7 ? 'var(--orange)' : 'var(--blue)'; }
+
+function itemHTML(s){
+  const t = today();
+  const canceled = s.status === 'canceled';
+  const nb = canceled ? null : nextBilling(s);
+  const dd = nb ? diffDays(nb, t) : null;
+  const tags = [];
+  if(s.role === 'host' && s.ppl > 1) tags.push(`<span class="tag green">N빵 ${s.ppl}인</span>`);
+  if(s.role === 'member') tags.push(`<span class="tag">파티원</span>`);
+  if(s.cycle === 'yearly') tags.push(`<span class="tag">연간</span>`);
+  if(!canceled && s.trial && parse(s.trial) >= t) tags.push(`<span class="tag warn">무료체험</span>`);
+  if(!canceled && s.used && diffDays(t, parse(s.used)) >= settings.unused) tags.push(`<span class="tag red">미사용</span>`);
+  if(canceled) tags.push(`<span class="tag">해지함</span>`);
+  return `<div class="item ${canceled?'canceled':''}" data-id="${s.id}">
+    <div class="dot" style="background:${CATS[s.cat]?.color || '#999'}">${esc(initial(s.name))}</div>
+    <div class="info">
+      <div class="name">${esc(s.name)}</div>
+      ${tags.length ? `<div style="margin:3px 0 0 -4px">${tags.join('')}</div>` : ''}
+      <div class="meta">${won(s.amount)}${s.cycle==='yearly'?'/년':'/월'} · ${esc(s.pay || CATS[s.cat]?.label)}</div>
+    </div>
+    <div class="right">
+      ${canceled ? '<div class="dday" style="color:var(--sub)">—</div>' :
+        `<div class="dday" style="color:${ddayColor(dd)}">${ddayLabel(dd)}</div><div class="amt">${krDate(nb)}</div>`}
+    </div>
+  </div>`;
+}
+
+function renderHome(){
+  const t = today(), y = t.getFullYear(), m = t.getMonth();
+  let total = 0, paid = 0, mine = 0;
+  for(const s of active()){
+    const d = billingIn(s, y, m);
+    if(!d) continue;
+    total += s.amount; mine += myShare(s);
+    if(d <= t) paid += s.amount;
+  }
+  document.getElementById('heroLabel').textContent = `${m+1}월 총 구독 결제액`;
+  document.getElementById('heroTotal').textContent = won(total);
+  document.getElementById('heroPaid').textContent = won(paid);
+  document.getElementById('heroPending').textContent = won(total - paid);
+  document.getElementById('heroMine').textContent = won(mine);
+  document.getElementById('heroBar').style.width = total ? `${paid/total*100}%` : '0%';
+
+  // 7일 이내 결제
+  const up = active().map(s => ({s, d:diffDays(nextBilling(s), t)}))
+    .filter(x => x.d <= 7).sort((a,b) => a.d - b.d);
+  document.getElementById('upcomingList').innerHTML = up.length
+    ? up.map(x => itemHTML(x.s)).join('')
+    : '<div class="empty">7일 안에 결제될 구독이 없어요 🎉</div>';
+
+  // 절약 코치
+  const tips = buildCoach();
+  document.getElementById('coachList').innerHTML = tips.length
+    ? tips.map(x => `<div class="tip">${x}</div>`).join('')
+    : '<div class="empty">지금은 아주 알뜰하게 관리 중이에요 👏</div>';
+
+  // 요약
+  const act = active();
+  const yearSum = act.reduce((a,s)=>a+monthlyEq(s)*12,0);
+  const savedSum = subs.filter(s=>s.status==='canceled').reduce((a,s)=>a+monthlyEq(s)*12,0);
+  document.getElementById('sumCount').textContent = `${act.length}개`;
+  document.getElementById('sumYear').textContent = won(yearSum);
+  document.getElementById('sumSaved').textContent = won(savedSum);
+
+  renderCharts();
+}
+
+function renderCharts(){
+  if(typeof Chart === 'undefined') return; // 오프라인 등으로 차트 라이브러리 로드 실패 시
+  Chart.defaults.font.family = 'Pretendard, sans-serif';
+  // 카테고리 도넛
+  const agg = {};
+  active().forEach(s => agg[s.cat] = (agg[s.cat]||0) + monthlyEq(s));
+  const keys = Object.keys(agg).sort((a,b)=>agg[b]-agg[a]);
+  const catData = {
+    labels: keys.map(k => CATS[k].label),
+    datasets:[{data: keys.map(k => Math.round(agg[k])), backgroundColor: keys.map(k => CATS[k].color), borderWidth:2, borderColor:'#fff'}]
+  };
+  if(charts.cat){ charts.cat.data = catData; charts.cat.update(); }
+  else charts.cat = new Chart(document.getElementById('catChart'), {
+    type:'doughnut', data:catData,
+    options:{maintainAspectRatio:false, cutout:'62%',
+      plugins:{legend:{position:'right', labels:{boxWidth:10, boxHeight:10, font:{size:12}}},
+        tooltip:{callbacks:{label:c => ` ${c.label}: ${won(c.raw)}`}}}}
+  });
+
+  // 6개월 예상
+  const t = today(), labels = [], full = [], mineArr = [];
+  for(let i=0;i<6;i++){
+    const d = new Date(t.getFullYear(), t.getMonth()+i, 1);
+    labels.push(`${d.getMonth()+1}월`);
+    let f = 0, mn = 0;
+    active().forEach(s => { if(billingIn(s, d.getFullYear(), d.getMonth())){ f += s.amount; mn += myShare(s); } });
+    full.push(Math.round(f)); mineArr.push(Math.round(mn));
+  }
+  const mData = {labels, datasets:[
+    {label:'결제액', data:full, backgroundColor:'#D6CDF2', borderRadius:6},
+    {label:'실부담', data:mineArr, backgroundColor:'#7A63C2', borderRadius:6},
+  ]};
+  if(charts.month){ charts.month.data = mData; charts.month.update(); }
+  else charts.month = new Chart(document.getElementById('monthChart'), {
+    type:'bar', data:mData,
+    options:{maintainAspectRatio:false,
+      scales:{y:{ticks:{callback:v => (v/10000)+'만'}, grid:{color:'#F0EDF7'}}, x:{grid:{display:false}}},
+      plugins:{legend:{position:'bottom', labels:{boxWidth:10, boxHeight:10}},
+        tooltip:{callbacks:{label:c => ` ${c.dataset.label}: ${won(c.raw)}`}}}}
+  });
+}
+
+function renderList(){
+  const chips = [['all','전체'], ...Object.entries(CATS).map(([k,v]) => [k, v.label]), ['canceled','해지함']];
+  document.getElementById('catChips').innerHTML = chips.map(([k,l]) =>
+    `<button class="chip ${filterCat===k?'on':''}" data-cat="${k}">${l}</button>`).join('');
+  let list = subs.filter(s => filterCat === 'all' ? s.status !== 'canceled'
+    : filterCat === 'canceled' ? s.status === 'canceled'
+    : s.cat === filterCat && s.status !== 'canceled');
+  const t = today();
+  list.sort((a,b) => {
+    if(sortBy === 'amount') return monthlyEq(b,false) - monthlyEq(a,false);
+    if(sortBy === 'name') return a.name.localeCompare(b.name, 'ko');
+    if(a.status === 'canceled' || b.status === 'canceled') return 0;
+    return nextBilling(a) - nextBilling(b);
+  });
+  document.getElementById('listCount').textContent = `${list.length}개`;
+  document.getElementById('subList').innerHTML = list.length
+    ? list.map(itemHTML).join('')
+    : '<div class="card empty">해당하는 구독이 없어요. 오른쪽 아래 ＋ 버튼으로 추가해 보세요.</div>';
+}
+
+function renderAlerts(){
+  const al = buildAlerts();
+  document.getElementById('alertCount').textContent = `${al.length}건`;
+  document.getElementById('alertList').innerHTML = al.length
+    ? al.map(a => `<div class="alert ${a.type}" data-id="${a.s.id}" style="cursor:pointer"><div class="ic">${a.ic}</div><div>${a.text}<small>${a.sub}</small></div></div>`).join('')
+    : '<div class="empty">새 알림이 없어요.</div>';
+  const b = document.getElementById('navBadge');
+  b.style.display = al.length ? 'block' : 'none';
+  b.textContent = al.length;
+  document.getElementById('setLead').value = settings.lead;
+  document.getElementById('setUnused').value = settings.unused;
+}
+
+function renderShare(){
+  const t = today(), ym = ymKey(t);
+  const hosts = active().filter(s => s.role === 'host' && s.ppl > 1);
+  document.getElementById('settleList').innerHTML = hosts.length ? hosts.map(s => {
+    const key = `${ym}:${s.id}`, done = !!settled[key];
+    const get = s.amount - myShare(s);
+    return `<div class="settle-row">
+      <div><div style="font-weight:700">${esc(s.name)}</div>
+      <div style="font-size:12px;color:var(--sub)">${s.ppl}명 · 1인당 ${won(myShare(s))} · 받을 돈 <b>${won(get)}</b></div></div>
+      <div style="display:flex;gap:6px">
+        <button class="mini-btn" data-copy="${s.id}">요청 문구</button>
+        <button class="mini-btn ${done?'done':''}" data-settle="${key}">${done?'✓ 받음':'받음 체크'}</button>
+      </div></div>`;
+  }).join('') : '<div class="empty">내가 결제하고 나눠 쓰는 구독이 없어요.<br>구독 추가 시 "내가 결제 (파티장/N빵)"를 선택하세요.</div>';
+
+  const plat = active().filter(s => s.cat === 'share' || s.role === 'member');
+  const pSum = plat.reduce((a,s)=>a+monthlyEq(s),0);
+  document.getElementById('platformList').innerHTML = plat.length
+    ? plat.map(itemHTML).join('') + `<div class="kv" style="border:0"><span>월 합계</span><b>${won(pSum)}</b></div>`
+    : '<div class="empty">계정공유 플랫폼 구독이 없어요.</div>';
+  renderCalc();
+}
+
+function renderCalc(){
+  const a = Math.max(0, +document.getElementById('calcAmt').value || 0);
+  const p = Math.max(1, Math.min(10, +document.getElementById('calcPpl').value || 1));
+  const each = Math.ceil(a / p / 10) * 10;
+  document.getElementById('calcOut').innerHTML =
+    `1인당 <b>${won(each)}</b> / 월<br>혼자 낼 때보다 월 ${won(a - a/p)}, 연 ${won((a - a/p)*12)} 절약`;
+}
+
+function renderAll(){
+  document.getElementById('todayLabel').textContent = (() => {
+    const t = today(); return `${t.getFullYear()}년 ${t.getMonth()+1}월 ${t.getDate()}일 기준`;
+  })();
+  renderHome(); renderList(); renderAlerts(); renderShare();
+}
+
+/* ---------- 상세 화면 ---------- */
+function openDetail(id){
+  const s = subs.find(x => x.id === id); if(!s) return;
+  const t = today(), canceled = s.status === 'canceled';
+  const nb = canceled ? null : nextBilling(s);
+  const usedTxt = s.used ? `${krDate(parse(s.used))} (${diffDays(t, parse(s.used))}일 전)` : '기록 없음';
+  document.getElementById('detailBody').innerHTML = `
+    <div class="detail-head">
+      <div class="dot" style="background:${CATS[s.cat]?.color}">${esc(initial(s.name))}</div>
+      <h3>${esc(s.name)}</h3>
+      <div style="font-size:13px;color:var(--sub)">${CATS[s.cat]?.label}${canceled?' · 해지함':''}</div>
+    </div>
+    <div class="kv"><span>결제 금액</span><b>${won(s.amount)} ${s.cycle==='yearly'?'/ 년':'/ 월'}</b></div>
+    ${s.role!=='solo' && s.ppl>1 ? `<div class="kv"><span>내 실부담</span><b>${won(myShare(s))}</b></div>` : ''}
+    <div class="kv"><span>다음 결제일</span><b>${nb ? `${fmtDate(nb)} (${ddayLabel(diffDays(nb,t))})` : '—'}</b></div>
+    <div class="kv"><span>결제 수단</span><b>${esc(s.pay || '—')}</b></div>
+    ${s.trial ? `<div class="kv"><span>무료 체험 종료</span><b>${s.trial}</b></div>` : ''}
+    <div class="kv"><span>마지막 사용</span><b>${usedTxt}</b></div>
+    ${!canceled ? `<button class="btn gray" data-used="${s.id}">✅ 오늘 사용했어요</button>` : ''}
+    ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener" style="text-decoration:none"><button class="btn danger">해지하러 가기 ↗</button></a>` : ''}
+    ${!canceled ? `<button class="btn gray" data-cancel="${s.id}">해지 완료로 표시</button>` : `<button class="btn gray" data-reactivate="${s.id}">다시 이용 중으로</button>`}
+    <button class="btn gray" data-edit="${s.id}">수정하기</button>
+    <button class="btn ghost" data-delete="${s.id}">삭제</button>
+    <button class="btn ghost" data-close>닫기</button>`;
+  openModal('detailModal');
+}
+
+/* ---------- 폼 ---------- */
+function fillCatSelect(){
+  document.getElementById('fCat').innerHTML = Object.entries(CATS).map(([k,v]) => `<option value="${k}">${v.label}</option>`).join('');
+  document.getElementById('presetList').innerHTML = PRESETS.map(p => `<option value="${p.name}">`).join('');
+}
+function openForm(id){
+  const f = (x) => document.getElementById(x);
+  const s = id ? subs.find(x => x.id === id) : null;
+  f('formTitle').textContent = s ? '구독 수정' : '구독 추가';
+  f('fId').value = s?.id || '';
+  f('fName').value = s?.name || '';
+  f('fCat').value = s?.cat || 'etc';
+  f('fCycle').value = s?.cycle || 'monthly';
+  f('fAmt').value = s?.amount ?? '';
+  f('fStart').value = s?.start || fmtDate(today());
+  f('fPay').value = s?.pay || '';
+  f('fRole').value = s?.role || 'solo';
+  f('fPpl').value = s?.ppl || 1;
+  f('fTrial').value = s?.trial || '';
+  f('fUsed').value = s?.used || '';
+  f('fUrl').value = s?.url || '';
+  f('fStatus').value = s?.status || 'active';
+  f('fHint').textContent = '';
+  f('fName').dataset.touchedCat = s ? '1' : '';
+  updateShareHint();
+  closeModal('detailModal');
+  openModal('formModal');
+  if(!s) setTimeout(() => f('fName').focus(), 50);
+}
+function updateShareHint(){
+  const role = document.getElementById('fRole').value;
+  const ppl = +document.getElementById('fPpl').value || 1;
+  const amt = +document.getElementById('fAmt').value || 0;
+  const h = document.getElementById('fShareHint');
+  if(role === 'host' && ppl > 1) h.textContent = `내 실부담 ${won(amt/ppl)} · 매달 ${ppl-1}명에게 ${won(amt - amt/ppl)} 정산 알림`;
+  else if(role === 'member') h.textContent = '결제 금액에 내 몫(파티원 요금)만 입력하세요.';
+  else h.textContent = '';
+}
+
+/* ---------- 모달/토스트 ---------- */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+let toastTimer;
+function toast(msg){
+  const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+function persist(){ save(STORE_KEY, subs); renderAll(); }
+
+/* ---------- 브라우저 알림 ---------- */
+function fireBrowserNotifications(){
+  if(!('Notification' in window) || Notification.permission !== 'granted') return;
+  const key = 'subnote.notified.' + fmtDate(today());
+  if(load(key, false)) return; // 하루 한 번만
+  buildAlerts().filter(a => a.type !== 'settle').slice(0,3).forEach(a => {
+    try{ new Notification('구독노트', {body: a.text.replace(/<[^>]+>/g,'') + '\n' + a.sub.replace(/<[^>]+>/g,'')}); }catch(e){}
+  });
+  save(key, true);
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-open-paste],[data-manual],[data-page],[data-id],[data-cat],[data-close],[data-edit],[data-delete],[data-cancel],[data-reactivate],[data-used],[data-settle],[data-copy]');
+  if(!el) { if(e.target.classList.contains('modal-bg')){ e.target.classList.remove('open'); if(e.target.id === 'promptModal') cancelPrompt(); } return; }
+  const d = el.dataset;
+  if(d.openPaste !== undefined){ openPaste(); }
+  else if(d.manual !== undefined){ closeModal('addSheet'); openForm(null); }
+  else if(d.page){
+    document.querySelectorAll('nav.tabbar button').forEach(b => b.classList.toggle('on', b === el));
+    document.querySelectorAll('section.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + d.page));
+    window.scrollTo(0,0);
+    if(d.page === 'home') renderCharts();
+  }
+  else if(d.close !== undefined){ const bg = el.closest('.modal-bg'); bg.classList.remove('open'); if(bg.id === 'promptModal') cancelPrompt(); }
+  else if(d.cat){ filterCat = d.cat; renderList(); }
+  else if(d.edit){ openForm(d.edit); }
+  else if(d.delete){
+    if(confirm('이 구독을 목록에서 삭제할까요? (되돌릴 수 없어요)')){
+      subs = subs.filter(s => s.id !== d.delete); closeModal('detailModal'); persist(); toast('삭제했어요');
+    }
+  }
+  else if(d.cancel){
+    const s = subs.find(x => x.id === d.cancel); s.status = 'canceled';
+    closeModal('detailModal'); persist(); toast(`해지 완료! 연 ${won(monthlyEq(s)*12)} 절약 🎉`);
+  }
+  else if(d.reactivate){
+    subs.find(x => x.id === d.reactivate).status = 'active'; closeModal('detailModal'); persist(); toast('이용 중으로 변경했어요');
+  }
+  else if(d.used){
+    subs.find(x => x.id === d.used).used = fmtDate(today()); persist(); openDetail(d.used); toast('사용 기록을 남겼어요');
+  }
+  else if(d.settle){
+    settled[d.settle] = !settled[d.settle]; save(SETTLE_KEY, settled); renderAll();
+  }
+  else if(d.copy){
+    const s = subs.find(x => x.id === d.copy), t = today();
+    const msg = `[${s.name} ${t.getMonth()+1}월 정산] ${s.ppl}명 N빵 · 1인당 ${won(Math.ceil(myShare(s)/10)*10)} 보내주세요 🙏`;
+    (navigator.clipboard?.writeText(msg) || Promise.reject()).then(() => toast('정산 요청 문구를 복사했어요'), () => prompt('아래 문구를 복사하세요', msg));
+  }
+  else if(d.id){ openDetail(d.id); }
+});
+
+document.getElementById('fab').onclick = () => openModal('addSheet');
+document.getElementById('sortSel').onchange = e => { sortBy = e.target.value; renderList(); };
+document.getElementById('setLead').onchange = e => { settings.lead = +e.target.value; save(SET_KEY, settings); renderAll(); };
+document.getElementById('setUnused').onchange = e => { settings.unused = +e.target.value; save(SET_KEY, settings); renderAll(); };
+document.getElementById('calcAmt').oninput = renderCalc;
+document.getElementById('calcPpl').oninput = renderCalc;
+['fRole','fPpl','fAmt'].forEach(id => document.getElementById(id).addEventListener('input', updateShareHint));
+document.getElementById('fCat').addEventListener('change', () => document.getElementById('fName').dataset.touchedCat = '1');
+
+// 이름 입력 → 자동 분류
+document.getElementById('fName').addEventListener('input', e => {
+  const p = classify(e.target.value), hint = document.getElementById('fHint');
+  const touched = e.target.dataset.touchedCat === '1';
+  if(p){
+    if(!touched) document.getElementById('fCat').value = p.cat;
+    const url = document.getElementById('fUrl');
+    if(!url.value) url.value = p.url;
+    hint.textContent = `📖 '${CATS[p.cat].label}'(으)로 자동 분류했어요 (서비스 사전)`;
+  } else if(e.target.value.trim()){
+    if(!touched) document.getElementById('fCat').value = 'etc';
+    hint.textContent = autoAI() ? '사전에 없는 서비스예요 → 입력을 마치면 AI가 분류해 드려요.'
+                               : '사전에 없는 서비스예요 → 기타(미분류). 카테고리를 직접 골라 주세요.';
+  } else hint.textContent = '';
+});
+
+document.getElementById('subForm').onsubmit = e => {
+  e.preventDefault();
+  const g = (x) => document.getElementById(x).value;
+  const amount = Math.max(0, +g('fAmt'));
+  if(!g('fName').trim()){ toast('서비스 이름을 입력하세요'); return; }
+  const data = {
+    name: g('fName').trim(), cat: g('fCat'), amount, cycle: g('fCycle'), start: g('fStart'),
+    pay: g('fPay').trim(), role: g('fRole'), ppl: Math.max(1, Math.min(10, +g('fPpl') || 1)),
+    trial: g('fTrial'), used: g('fUsed'), url: g('fUrl').trim(), status: g('fStatus'),
+  };
+  if(data.role === 'solo') data.ppl = 1;
+  const id = g('fId');
+  if(id) Object.assign(subs.find(s => s.id === id), data);
+  else subs.push({id: Math.random().toString(36).slice(2,10), ...data});
+  closeModal('formModal'); persist(); toast(id ? '수정했어요' : '구독을 추가했어요');
+};
+
+// 헤더 버튼: 알림 권한 + 데이터 관리 메뉴
+document.getElementById('notifyBtn').onclick = async () => {
+  if(!('Notification' in window)){ toast('이 브라우저는 알림을 지원하지 않아요'); return; }
+  if(Notification.permission === 'granted'){
+    const act = prompt('데이터 관리\n1: 샘플 데이터로 초기화\n2: 모든 데이터 지우기\n(취소하려면 비워두세요)');
+    if(act === '1'){ subs = sampleData(); settled = {}; save(SETTLE_KEY, settled); persist(); toast('샘플 데이터를 불러왔어요'); }
+    if(act === '2' && confirm('모든 구독 데이터를 지울까요?')){ subs = []; persist(); toast('모두 지웠어요'); }
+    return;
+  }
+  const r = await Notification.requestPermission();
+  if(r === 'granted'){ toast('알림을 켰어요'); fireBrowserNotifications(); updateNotifyBtn(); }
+  else toast('알림이 차단되어 있어요. 브라우저 설정에서 허용해 주세요.');
+};
+function updateNotifyBtn(){
+  const b = document.getElementById('notifyBtn');
+  if('Notification' in window && Notification.permission === 'granted') b.textContent = '⚙️ 데이터';
+}
+
+/* =========================================================
+   ⭐ 프리미엄 AI 기능 (서버 없음 · 개발자 비용 0원)
+   - 일반 모드 : 직접 입력 + 키워드 사전 분류 + 규칙 기반 절약 코치
+   - 프리미엄 ①: 사용자 본인의 Gemini API 키로 브라우저에서 직접 호출
+                  (키는 이 브라우저 localStorage에만 저장)
+   - 프리미엄 ②: 앱이 만든 프롬프트를 사용자가 쓰는 AI 앱
+                  (ChatGPT·Gemini·Claude)에 붙여넣고, 답변을 다시 붙여넣기
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+const PLAN_KEY = 'subnote.plan.v1';
+const REPORT_KEY = 'subnote.report.v1';
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
+let plan = Object.assign({premium:false, method:'prompt', apiKey:'', model:MODELS[0]}, load(PLAN_KEY, {}));
+let aiReport = load(REPORT_KEY, null);
+let parsed = [];
+let pendingPrompt = null;
+
+const isPremium = () => plan.premium && (plan.method === 'prompt' || !!plan.apiKey);
+const autoAI = () => plan.premium && plan.method === 'key' && !!plan.apiKey;
+
+/* ---------- 프롬프트 (작업별) ---------- */
+const CAT_GUIDE = '카테고리 코드: ott(OTT·영상·유튜브 프리미엄), music(음악 스트리밍), ai(AI 서비스·소프트웨어·생산성 앱), ' +
+  'shop(쇼핑·배달 멤버십), share(피클플러스·링키드 같은 계정공유 플랫폼), cloud(클라우드 저장공간), etc(그 외)';
+
+function buildPrompt(task, p){
+  if(task === 'parse') return {
+    system: [
+      '너는 한국의 카드·간편결제 승인 문자와 결제 메일에서 "정기 구독 결제"를 찾아 구조화하는 도우미야.',
+      `오늘 날짜는 ${p.today}야. 문자에 연도가 없으면 오늘 기준으로 가장 최근의 과거 날짜로 연도를 정해.`,
+      CAT_GUIDE,
+      '규칙:',
+      '- 문자 하나당 결제 하나. 승인 취소 문자는 제외.',
+      '- name은 가맹점명을 사람들이 부르는 서비스 이름으로 바꿔 (예: NETFLIX.COM → 넷플릭스, GOOGLE*YOUTUBEPREMIUM → 유튜브 프리미엄, OPENAI *CHATGPT → ChatGPT Plus).',
+      '- amount는 원화 정수. "누적", "잔액" 금액은 무시. 외화만 있으면 amount는 0으로 두고 note에 외화 금액을 적어.',
+      '- 편의점·식당처럼 구독이 아닌 일반 결제는 isSubscription을 false로.',
+      '- cycle은 연간 결제가 분명할 때만 "yearly", 그 외에는 "monthly".',
+      '- 결제수단(pay)은 카드사/페이 이름만. 카드번호·이름 같은 개인정보는 절대 출력하지 마.',
+      '출력 형식(JSON 하나만):',
+      '{"items":[{"name":"","amount":0,"cycle":"monthly","date":"YYYY-MM-DD","pay":"","category":"ott","isSubscription":true,"note":"판단 근거 한 줄"}]}',
+    ].join('\n'),
+    user: `다음 결제 문자들을 분석해 줘:\n\n${p.text}`,
+    tokens: 2048,
+  };
+  if(task === 'classify') return {
+    system: ['너는 구독 서비스 이름을 보고 카테고리를 분류하는 도우미야.', CAT_GUIDE,
+      '출력 형식(JSON 하나만): {"category":"코드","reason":"20자 이내 한국어 근거"}'].join('\n'),
+    user: `서비스 이름: ${p.name}`,
+    tokens: 256,
+  };
+  return { // report
+    system: [
+      '너는 대학생의 월정액 구독 지출을 분석해 주는 친근한 재무 코치야. 존댓말로 짧고 구체적으로 말해.',
+      '주어진 데이터만 근거로 분석하고, 모르는 가격이나 혜택을 지어내지 마.',
+      'daysSinceUsed는 마지막 사용 후 지난 일수(null은 기록 없음), myMonthly는 N빵을 반영한 월 실부담이야.',
+      '계정공유를 추천할 때는 "서비스 이용약관 확인"을 함께 언급해.',
+      '출력 형식(JSON 하나만):',
+      '{"score":0~100 정수(구독 건강 점수, 높을수록 알뜰), "persona":"소비 유형 별명(10자 이내, 예: OTT 수집가)", "headline":"전체 진단 한 문장",',
+      ' "actions":[{"title":"실천 제목","detail":"구체적 이유와 방법 1~2문장","monthlySaving":월 절약액 정수}] (최대 4개, 절약액 큰 순),',
+      ' "keep":["계속 유지해도 좋은 서비스 이름"], "tip":"마무리 한마디"}',
+    ].join('\n'),
+    user: `오늘: ${p.today}\n해지한 구독 수: ${p.canceledCount}\n이용 중인 구독:\n${JSON.stringify(p.subs)}`,
+    tokens: 2048,
+  };
+}
+
+/* ---------- AI 응답 정리 (형식이 틀려도 앱이 깨지지 않게) ---------- */
+const clip = (v, n) => String(v ?? '').trim().slice(0, n);
+const posInt = (v) => { const n = Math.round(Number(String(v ?? '').replace(/[^\d.-]/g, ''))); return Number.isFinite(n) && n > 0 ? n : 0; };
+const isYMD = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+const catOk = (v) => (CATS[v] ? v : 'etc');
+
+function sanitize(task, out){
+  if(task === 'parse') return {items: (Array.isArray(out.items) ? out.items : []).slice(0, 20).map(x => ({
+    name: clip(x.name, 40) || '알 수 없는 결제', amount: posInt(x.amount),
+    cycle: x.cycle === 'yearly' ? 'yearly' : 'monthly', date: isYMD(x.date) ? x.date : fmtDate(today()),
+    pay: clip(x.pay, 20), category: catOk(x.category), isSubscription: x.isSubscription !== false, note: clip(x.note, 80),
+  }))};
+  if(task === 'classify') return {category: catOk(out.category), reason: clip(out.reason, 40)};
+  return {
+    score: Math.max(0, Math.min(100, posInt(out.score))), persona: clip(out.persona, 20), headline: clip(out.headline, 120),
+    actions: (Array.isArray(out.actions) ? out.actions : []).slice(0, 4).map(a => ({title: clip(a.title, 40), detail: clip(a.detail, 200), monthlySaving: posInt(a.monthlySaving)})),
+    keep: (Array.isArray(out.keep) ? out.keep : []).slice(0, 6).map(k => clip(k, 40)), tip: clip(out.tip, 120),
+  };
+}
+function extractJSON(text){
+  const cleaned = String(text).replace(/```json|```/g, '');
+  const s = cleaned.indexOf('{'), e = cleaned.lastIndexOf('}');
+  if(s < 0 || e < s) throw new Error('답변에서 JSON을 찾지 못했어요. AI 답변 전체를 복사해 붙여넣어 주세요.');
+  try{ return JSON.parse(cleaned.slice(s, e + 1)); }
+  catch(err){ throw new Error('답변 형식이 올바르지 않아요. AI에게 "JSON만 다시 출력해 줘"라고 요청해 보세요.'); }
+}
+
+/* ---------- 프리미엄 ① : 내 Gemini API 키로 직접 호출 ---------- */
+async function callGemini(system, user, tokens){
+  const order = [plan.model, ...MODELS].filter((m, i, a) => m && a.indexOf(m) === i);
+  for(const model of order){
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 40000);
+    let res;
+    try{
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method:'POST', signal: ctrl.signal,
+        headers:{'Content-Type':'application/json', 'x-goog-api-key': plan.apiKey},
+        body: JSON.stringify({
+          systemInstruction:{parts:[{text: system}]},
+          contents:[{role:'user', parts:[{text: user}]}],
+          generationConfig:{responseMimeType:'application/json', maxOutputTokens: tokens},
+        }),
+      });
+    }catch(e){ throw new Error('Gemini에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+    finally{ clearTimeout(timer); }
+    if(res.status === 404) continue;
+    if(res.status === 400 || res.status === 401 || res.status === 403) throw new Error('API 키가 올바르지 않거나 권한이 없어요. 프리미엄 설정에서 키를 확인해 주세요.');
+    if(res.status === 429) throw new Error('내 Gemini 사용 한도를 초과했어요. 잠시 후 다시 시도하거나 프롬프트 복사 방식을 써 보세요.');
+    if(!res.ok) throw new Error(`Gemini 오류가 발생했어요 (${res.status}).`);
+    const data = await res.json();
+    return extractJSON((data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join(''));
+  }
+  throw new Error('사용 가능한 Gemini 모델을 찾지 못했어요. 프리미엄 설정에서 모델을 바꿔 보세요.');
+}
+
+/* ---------- 프리미엄 ② : 프롬프트 복사 → 내 AI 앱 → 답변 붙여넣기 ---------- */
+function askViaPrompt(task, text){
+  const titles = {parse:'결제 문자 분석', report:'AI 절약 리포트', classify:'카테고리 분류'};
+  $('promptTitle').textContent = `🤖 내 AI로 ${titles[task]}`;
+  $('promptText').value = text;
+  $('answerText').value = '';
+  openModal('promptModal');
+  return new Promise((resolve, reject) => { pendingPrompt = {resolve, reject}; });
+}
+function cancelPrompt(){
+  if(pendingPrompt){ pendingPrompt.reject(new Error('cancel')); pendingPrompt = null; }
+}
+$('copyPromptBtn').onclick = () => copyText($('promptText').value, '프롬프트를 복사했어요. AI 앱에 붙여넣으세요!');
+$('applyAnswerBtn').onclick = () => {
+  const ans = $('answerText').value.trim();
+  if(!ans){ toast('AI 답변을 붙여넣어 주세요'); return; }
+  try{
+    const json = extractJSON(ans);
+    closeModal('promptModal');
+    const p = pendingPrompt; pendingPrompt = null;
+    p && p.resolve(json);
+  }catch(e){ toast(e.message); }
+};
+function copyText(text, msg){
+  const fallback = () => { const ta = $('promptText'); ta.focus(); ta.select(); try{ document.execCommand('copy'); toast(msg); }catch(e){ toast('직접 선택해서 복사해 주세요'); } };
+  if(navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => toast(msg), fallback);
+  else fallback();
+}
+
+/* ---------- 공통 진입점 ---------- */
+async function runAI(task, payload){
+  const {system, user, tokens} = buildPrompt(task, payload);
+  const out = autoAI()
+    ? await callGemini(system, user, tokens)
+    : await askViaPrompt(task, `${system}\n\n${user}\n\n※ 설명이나 코드블록 없이 JSON 하나만 출력해 줘.`);
+  return sanitize(task, out);
+}
+
+/* ---------- 모드 표시 ---------- */
+function renderPlanUI(){
+  const b = $('aiBadge');
+  if(!isPremium()){ b.textContent = '일반 모드'; b.className = 'ai-badge off'; }
+  else{ b.textContent = autoAI() ? '⭐ 프리미엄 · Gemini' : '⭐ 프리미엄 · 내 AI'; b.className = 'ai-badge on'; }
+  $('aiModeTxt').textContent = isPremium() ? (autoAI() ? '내 Gemini API 키' : '내 AI 앱으로 분석') : '⭐ 프리미엄';
+  $('ctaDesc').textContent = isPremium()
+    ? '카드 결제 문자나 결제 메일을 붙여넣으면 AI가 구독 정보를 찾아 한 번에 등록해 드려요.'
+    : '일반 모드에서는 ＋ 버튼으로 직접 입력할 수 있어요. 프리미엄을 켜면 결제 문자만 붙여넣어도 AI가 자동 등록해 드려요.';
+  $('ctaBtn').textContent = isPremium() ? '결제 문자 붙여넣기' : '⭐ 프리미엄 알아보기';
+  $('reportBtn').textContent = !isPremium() ? '⭐ AI 심층 분석 (프리미엄)' : aiReport ? '🤖 다시 분석하기' : '🤖 AI 심층 분석 받기';
+}
+
+/* ---------- 프리미엄 설정 화면 ---------- */
+function openPremium(reason){
+  $('premiumReason').textContent = reason || '';
+  $('premiumReason').style.display = reason ? 'block' : 'none';
+  $('pPremium').checked = plan.premium;
+  document.querySelectorAll('input[name=pm]').forEach(r => r.checked = r.value === plan.method);
+  $('pKey').value = plan.apiKey;
+  $('pModel').value = plan.model;
+  syncPremiumForm();
+  closeModal('addSheet');
+  openModal('premiumModal');
+}
+function syncPremiumForm(){
+  const on = $('pPremium').checked;
+  const method = document.querySelector('input[name=pm]:checked')?.value || 'prompt';
+  $('pOptions').style.display = on ? 'block' : 'none';
+  $('keyBox').style.display = method === 'key' ? 'block' : 'none';
+}
+$('pPremium').onchange = syncPremiumForm;
+document.querySelectorAll('input[name=pm]').forEach(r => r.onchange = syncPremiumForm);
+$('aiBadge').onclick = () => openPremium();
+$('savePlanBtn').onclick = () => {
+  const method = document.querySelector('input[name=pm]:checked')?.value || 'prompt';
+  const key = $('pKey').value.trim();
+  if($('pPremium').checked && method === 'key' && !key){ toast('Gemini API 키를 입력하거나 프롬프트 복사 방식을 선택하세요'); return; }
+  plan = {premium: $('pPremium').checked, method, apiKey: key, model: $('pModel').value};
+  save(PLAN_KEY, plan);
+  closeModal('premiumModal'); renderPlanUI();
+  toast(plan.premium ? '⭐ 프리미엄 모드를 켰어요' : '일반 모드로 전환했어요');
+};
+$('deleteKeyBtn').onclick = () => {
+  $('pKey').value = ''; plan.apiKey = ''; save(PLAN_KEY, plan); renderPlanUI(); toast('이 브라우저에서 API 키를 삭제했어요');
+};
+$('testKeyBtn').onclick = async () => {
+  const key = $('pKey').value.trim(), btn = $('testKeyBtn');
+  if(!key){ toast('API 키를 입력하세요'); return; }
+  btn.disabled = true; btn.textContent = '확인 중…';
+  try{
+    // 모델 목록 조회: 토큰을 쓰지 않는 요청으로 키만 확인
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100', {headers:{'x-goog-api-key': key}});
+    if(!r.ok) throw new Error(r.status);
+    const names = ((await r.json()).models || []).map(m => String(m.name).replace('models/', ''));
+    if(names.length && !names.includes($('pModel').value)){
+      const alt = MODELS.find(m => names.includes(m)) || names.find(n => /flash/.test(n) && !/tts|image|banana|embed/.test(n));
+      if(alt){
+        if(![...$('pModel').options].some(o => o.value === alt)) $('pModel').add(new Option(alt, alt));
+        $('pModel').value = alt;
+        toast(`✅ 연결 성공! 사용 가능한 모델(${alt})로 맞췄어요`);
+      } else toast('✅ 키는 정상인데 선택한 모델을 찾지 못했어요');
+    } else toast('✅ 연결 성공! 저장을 눌러 주세요');
+  }catch(e){ toast('❌ 연결 실패: API 키를 다시 확인해 주세요'); }
+  btn.disabled = false; btn.textContent = '연결 테스트';
+};
+
+/* ---------- 개인정보 가림 처리 (AI로 보내기 전) ---------- */
+function maskPII(t){
+  return String(t)
+    .replace(/[\d*]{2,6}(?:-[\d*]{2,6}){2,}/g, m => /^\d{4}-\d{1,2}-\d{1,2}$/.test(m) ? m : '[가림]') // 카드·계좌·전화번호
+    .replace(/\(\s*[\d*]{3,6}\s*\)/g, '([가림])')                                                   // 국민카드(1*2*)
+    .replace(/\d{9,}/g, '[가림]')                                                                   // 긴 숫자열
+    .replace(/[가-힣]{1,2}\*[가-힣]{0,2}\s*님/g, '***님')                                             // 홍*동님
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[이메일]');
+}
+
+/* ---------- 결제 문자 자동 등록 (프리미엄) ---------- */
+function openPaste(){
+  if(!isPremium()){ openPremium('📩 결제 문자 자동 등록은 프리미엄 기능이에요.'); return; }
+  closeModal('addSheet');
+  $('pasteText').value = ''; $('maskWrap').style.display = 'none'; $('pasteResult').innerHTML = ''; parsed = [];
+  $('analyzeBtn').textContent = autoAI() ? '🤖 Gemini로 분석하기' : '🤖 내 AI용 프롬프트 만들기';
+  openModal('pasteModal');
+}
+$('pasteText').addEventListener('input', () => {
+  const m = maskPII($('pasteText').value);
+  $('maskPreview').textContent = m;
+  $('maskWrap').style.display = m.trim() ? 'block' : 'none';
+});
+$('sampleBtn').onclick = () => {
+  const t = today(), md = (n) => { const d = addDays(t, -n); return `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; };
+  $('pasteText').value =
+`[Web발신]
+[신한카드] 홍*동님 ${md(2)} 09:12 OPENAI *CHATGPT SUBSCR 29,000원 일시불 승인 누적 412,300원
+
+[현대카드] 1234-56**-****-7890 ${md(5)} 00:03 SPOTIFY 11,990원 승인
+
+[카카오페이] ${md(6)} 밀리의서재 정기결제 9,900원 결제 완료
+
+[국민카드(1*2*)] ${md(1)} 21:40 GS25 역삼점 4,500원 승인`;
+  $('pasteText').dispatchEvent(new Event('input'));
+};
+$('analyzeBtn').onclick = async () => {
+  const raw = $('pasteText').value.trim();
+  if(!raw){ toast('결제 문자를 붙여넣어 주세요'); return; }
+  const btn = $('analyzeBtn'), label = btn.textContent;
+  btn.disabled = true;
+  if(autoAI()) btn.innerHTML = '<span class="spinner"></span>Gemini가 문자를 읽는 중…';
+  try{
+    const {items} = await runAI('parse', {text: maskPII(raw), today: fmtDate(today())});
+    parsed = items.map(normalizeParsed);
+    renderParsed();
+  }catch(e){ if(e.message !== 'cancel') toast(e.message); }
+  btn.disabled = false; btn.textContent = label;
+};
+function normalizeParsed(x){
+  const preset = classify(x.name);
+  const dup = active().find(s => {
+    const a = s.name.toLowerCase().replace(/\s/g,''), b = String(x.name).toLowerCase().replace(/\s/g,'');
+    return a.includes(b) || b.includes(a) || (preset && classify(s.name) === preset);
+  });
+  return {
+    name: x.name, amount: x.amount || 0, cycle: x.cycle || 'monthly', start: x.date, pay: x.pay || '',
+    cat: x.category, url: preset?.url || '', note: x.note || '', dup: dup?.name || '',
+    checked: x.isSubscription !== false && !dup && x.amount > 0, isSub: x.isSubscription !== false,
+  };
+}
+function renderParsed(){
+  const box = $('pasteResult');
+  if(!parsed.length){ box.innerHTML = '<div class="empty">결제 내역을 찾지 못했어요. 금액(○○원)이 포함된 문자인지 확인해 주세요.</div>'; return; }
+  const catOpts = (v) => Object.entries(CATS).map(([k,c]) => `<option value="${k}" ${k===v?'selected':''}>${c.label}</option>`).join('');
+  const src = autoAI() ? '🤖 Gemini' : '🤖 내 AI';
+  box.innerHTML = `<div style="font-size:13px;font-weight:700;margin-bottom:8px">${parsed.length}건을 찾았어요 · 확인 후 등록하세요</div>` +
+    parsed.map((p, i) => `<div class="res ${p.checked?'':'off'}">
+      <div class="res-top">
+        <input type="checkbox" data-pi="${i}" data-f="checked" ${p.checked?'checked':''}>
+        <input class="nm" data-pi="${i}" data-f="name" value="${esc(p.name)}">
+        <span class="src ai">${src}</span>
+      </div>
+      <div class="res-grid">
+        <input type="number" data-pi="${i}" data-f="amount" value="${p.amount}" title="금액(원)">
+        <input type="date" data-pi="${i}" data-f="start" value="${p.start}" title="결제일">
+        <select data-pi="${i}" data-f="cat">${catOpts(p.cat)}</select>
+      </div>
+      <div class="res-note">${p.dup ? `<span class="tag red" style="margin:0 4px 0 0">이미 등록됨: ${esc(p.dup)}</span>` : ''}${!p.isSub ? '<span class="tag warn" style="margin:0 4px 0 0">일반 결제?</span>' : ''}${esc(p.pay)}${p.pay&&p.note?' · ':''}${esc(p.note)}</div>
+    </div>`).join('') +
+    `<button class="btn primary" id="addParsedBtn">선택한 ${parsed.filter(p=>p.checked).length}개 등록하기</button>`;
+}
+$('pasteResult').addEventListener('change', e => {
+  const el = e.target, i = el.dataset.pi, f = el.dataset.f;
+  if(i === undefined) return;
+  parsed[i][f] = f === 'checked' ? el.checked : f === 'amount' ? Math.max(0, +el.value || 0) : el.value;
+  if(f === 'checked') renderParsed();
+});
+$('pasteResult').addEventListener('click', e => {
+  if(e.target.id !== 'addParsedBtn') return;
+  const pick = parsed.filter(p => p.checked && p.name.trim());
+  if(!pick.length){ toast('등록할 항목을 선택하세요'); return; }
+  pick.forEach(p => subs.push({
+    id: Math.random().toString(36).slice(2,10), name: p.name.trim(), cat: p.cat, amount: p.amount, cycle: p.cycle,
+    start: p.start || fmtDate(today()), pay: p.pay, role: p.cat === 'share' ? 'member' : 'solo', ppl: 1,
+    trial: '', used: '', url: p.url, status: 'active',
+  }));
+  closeModal('pasteModal'); persist(); toast(`${pick.length}개 구독을 등록했어요 🎉`);
+});
+
+/* ---------- 입력 폼: 사전에 없는 서비스는 Gemini가 분류 (API 키 모드) ---------- */
+$('fName').addEventListener('change', async e => {
+  const v = e.target.value.trim(), hint = $('fHint');
+  if(!v || classify(v) || !autoAI()) return;
+  hint.innerHTML = '<span class="spinner dark"></span>AI가 카테고리를 분석 중…';
+  try{
+    const d = await runAI('classify', {name: v});
+    if($('fName').value.trim() !== v) return;
+    if($('fName').dataset.touchedCat !== '1') $('fCat').value = d.category;
+    hint.textContent = `🤖 AI가 '${CATS[d.category].label}'(으)로 분류했어요${d.reason ? ' · ' + d.reason : ''}`;
+  }catch(err){
+    hint.textContent = 'AI 분류에 실패했어요 → 기타(미분류). 카테고리를 직접 골라 주세요.';
+  }
+});
+
+/* ---------- AI 절약 리포트 (프리미엄) ---------- */
+$('reportBtn').onclick = async () => {
+  if(!isPremium()){ openPremium('🤖 AI 심층 분석 리포트는 프리미엄 기능이에요. 위의 기본 분석은 일반 모드에서도 볼 수 있어요.'); return; }
+  if(!active().length){ toast('먼저 구독을 등록해 주세요'); return; }
+  const btn = $('reportBtn'), t = today();
+  btn.disabled = true;
+  if(autoAI()) btn.innerHTML = '<span class="spinner"></span>Gemini가 구독 패턴을 분석 중…';
+  try{
+    const subsData = active().map(s => ({
+      name: s.name, category: CATS[s.cat].label, amount: s.amount, cycle: s.cycle,
+      myMonthly: Math.round(monthlyEq(s)),
+      sharing: s.role === 'host' && s.ppl > 1 ? `내가 결제, ${s.ppl}명 N빵` : s.role === 'member' ? '계정공유 파티원' : '혼자 사용',
+      daysSinceUsed: s.used ? diffDays(t, parse(s.used)) : null,
+      trialEndsInDays: s.trial ? diffDays(parse(s.trial), t) : null,
+    })); // 결제수단 등 개인 정보는 보내지 않음
+    const d = await runAI('report', {subs: subsData, canceledCount: subs.length - active().length, today: fmtDate(t)});
+    aiReport = {...d, at: Date.now(), count: active().length, via: autoAI() ? 'Gemini' : '내 AI'};
+    save(REPORT_KEY, aiReport);
+    renderReport();
+  }catch(e){ if(e.message !== 'cancel') toast(e.message); }
+  btn.disabled = false;
+  renderPlanUI();
+};
+function renderReport(){
+  const box = $('aiReport');
+  if(!aiReport){ box.innerHTML = ''; return; }
+  const r = aiReport, at = new Date(r.at);
+  const total = (r.actions || []).reduce((a, x) => a + (x.monthlySaving || 0), 0);
+  box.innerHTML = `<div class="report">
+    <div class="rep-head">
+      <div class="score" style="background:conic-gradient(var(--primary) ${r.score*3.6}deg,#EAE5F7 0)"><span>${r.score}</span></div>
+      <div><div class="persona">🤖 AI 진단 · ${esc(r.persona)}</div><div class="headline">${esc(r.headline)}</div></div>
+    </div>
+    ${(r.actions || []).map(a => `<div class="act"><div class="t">${esc(a.title)}${a.monthlySaving ? `<em>월 ${won(a.monthlySaving)} ↓</em>` : ''}</div><div class="d">${esc(a.detail)}</div></div>`).join('')}
+    ${total ? `<div class="act"><div class="t">모두 실천하면<em>연 ${won(total*12)} 절약</em></div></div>` : ''}
+    ${(r.keep || []).length ? `<div class="keep">👍 유지 추천: ${r.keep.map(esc).join(', ')}</div>` : ''}
+    ${r.tip ? `<div class="keep">💬 ${esc(r.tip)}</div>` : ''}
+    <div class="rep-foot">${at.getMonth()+1}/${at.getDate()} ${String(at.getHours()).padStart(2,'0')}:${String(at.getMinutes()).padStart(2,'0')} 분석 · ${esc(r.via || 'AI')} · 구독 ${r.count}개 기준</div>
+  </div>`;
+}
+
+/* ---------- 시작 ---------- */
+fillCatSelect();
+renderAll();
+updateNotifyBtn();
+fireBrowserNotifications();
+renderReport();
+renderPlanUI();
+</script>
+</body>
+</html>
